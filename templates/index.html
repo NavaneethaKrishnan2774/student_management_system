@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Home - Student Management System{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 text-center text-white">
+            <h1 class="display-4 mb-4 fade-in">Welcome to Student Management System</h1>
+            <p class="lead mb-5 fade-in">A comprehensive solution for managing student information, attendance, fees, and more.</p>
+        </div>
+    </div>
+    
+    <div class="row mt-5">
+        <div class="col-md-4 mb-4">
+            <div class="card text-center h-100 fade-in">
+                <div class="card-body">
+                    <i class="fas fa-user-graduate fa-4x text-primary mb-3"></i>
+                    <h3 class="card-title">For Students</h3>
+                    <p class="card-text">Check attendance, pay fees, register for events, track library books, view results and more.</p>
+                    <a href="{% url 'signup_student' %}" class="btn btn-primary">Student Sign Up</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card text-center h-100 fade-in">
+                <div class="card-body">
+                    <i class="fas fa-chalkboard-teacher fa-4x text-success mb-3"></i>
+                    <h3 class="card-title">For Faculty</h3>
+                    <p class="card-text">Manage attendance, upload circulars, track fees, manage library books, and more.</p>
+                    <a href="{% url 'signup_faculty' %}" class="btn btn-success">Faculty Sign Up</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card text-center h-100 fade-in">
+                <div class="card-body">
+                    <i class="fas fa-cogs fa-4x text-info mb-3"></i>
+                    <h3 class="card-title">Features</h3>
+                    <p class="card-text">Role-based access, secure authentication, real-time updates, and beautiful interface.</p>
+                    <a href="{% url 'login' %}" class="btn btn-info text-white">Login to Continue</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mt-5 text-white">
+        <div class="col-12 text-center">
+            <h2>Key Features</h2>
+        </div>
+    </div>
+    
+    <div class="row mt-4 text-white">
+        <div class="col-md-3 col-6 mb-3 text-center">
+            <i class="fas fa-calendar-check fa-3x mb-2"></i>
+            <p>Attendance Tracking</p>
+        </div>
+        <div class="col-md-3 col-6 mb-3 text-center">
+            <i class="fas fa-money-bill-wave fa-3x mb-2"></i>
+            <p>Fee Management</p>
+        </div>
+        <div class="col-md-3 col-6 mb-3 text-center">
+            <i class="fas fa-calendar-alt fa-3x mb-2"></i>
+            <p>Event Registration</p>
+        </div>
+        <div class="col-md-3 col-6 mb-3 text-center">
+            <i class="fas fa-book fa-3x mb-2"></i>
+            <p>Library Management</p>
+        </div>
+        <div class="col-md-3 col-6 mb-3 text-center">
+            <i class="fas fa-chart-line fa-3x mb-2"></i>
+            <p>Results Portal</p>
+        </div>
+        <div class="col-md-3 col-6 mb-3 text-center">
+            <i class="fas fa-bell fa-3x mb-2"></i>
+            <p>Circulars</p>
+        </div>
+        <div class="col-md-3 col-6 mb-3 text-center">
+            <i class="fas fa-building fa-3x mb-2"></i>
+            <p>Hostel Management</p>
+        </div>
+        <div class="col-md-3 col-6 mb-3 text-center">
+            <i class="fas fa-shield-alt fa-3x mb-2"></i>
+            <p>Secure Access</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

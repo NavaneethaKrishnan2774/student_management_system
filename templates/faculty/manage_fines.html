@@ -1,0 +1,482 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Manage Fines{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    .overdue-card {
+        border-left: 4px solid #dc3545;
+        margin-bottom: 15px;
+        padding: 15px;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        transition: all 0.3s;
+    }
+    .overdue-card:hover {
+        transform: translateX(5px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+    .fine-amount {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #dc3545;
+    }
+    .student-name {
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+    .book-title {
+        font-weight: 500;
+    }
+    .days-badge {
+        background: #ffc107;
+        color: #000;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+    }
+    .filter-section {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+    .action-btn {
+        margin: 2px;
+    }
+    .table th {
+        background: #343a40;
+        color: white;
+    }
+    .alert-fine {
+        background: #f8d7da;
+        border: 1px solid #f5c6cb;
+        color: #721c24;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- Messages -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <h2><i class="fas fa-money-bill-wave"></i> Manage Fines</h2>
+                    <p class="mb-0">Track and collect overdue book fines</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="stat-card">
+                <i class="fas fa-rupee-sign fa-3x mb-2"></i>
+                <h3>₹{{ total_fines|floatformat:2 }}</h3>
+                <p class="mb-0">Total Pending Fines</p>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="stat-card" style="background: linear-gradient(135deg, #f6c23e 0%, #dda20a 100%);">
+                <i class="fas fa-clock fa-3x mb-2"></i>
+                <h3>{{ overdue_count }}</h3>
+                <p class="mb-0">Overdue Books</p>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="stat-card" style="background: linear-gradient(135deg, #e74a3b 0%, #be2617 100%);">
+                <i class="fas fa-users fa-3x mb-2"></i>
+                <h3>{{ students_with_fines }}</h3>
+                <p class="mb-0">Students with Fines</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <div class="row">
+            <div class="col-md-3 mb-2">
+                <select class="form-control" id="studentFilter">
+                    <option value="">All Students</option>
+                    {% for student in students_with_fines_list %}
+                    <option value="{{ student.user_id }}">{{ student.student_name }} ({{ student.reg_number }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 mb-2">
+                <select class="form-control" id="statusFilter">
+                    <option value="">All Status</option>
+                    <option value="overdue">Overdue Only</option>
+                    <option value="high">High Fine (>₹100)</option>
+                    <option value="low">Low Fine (<₹100)</option>
+                </select>
+            </div>
+            <div class="col-md-3 mb-2">
+                <input type="date" class="form-control" id="dateFilter" placeholder="Filter by due date">
+            </div>
+            <div class="col-md-3 mb-2">
+                <button class="btn btn-primary w-100" onclick="applyFilters()">
+                    <i class="fas fa-filter"></i> Apply Filters
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs mb-3" id="fineTabs" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" id="overdue-tab" data-bs-toggle="tab" href="#overdue" role="tab">
+                <i class="fas fa-exclamation-triangle"></i> Overdue Books ({{ overdue_count }})
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="all-tab" data-bs-toggle="tab" href="#all" role="tab">
+                <i class="fas fa-book-open"></i> All Issued Books ({{ all_issued.count }})
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="collected-tab" data-bs-toggle="tab" href="#collected" role="tab">
+                <i class="fas fa-history"></i> Recent Collections ({{ recent_collections.count }})
+            </a>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+        <!-- Overdue Books Tab -->
+        <div class="tab-pane fade show active" id="overdue" role="tabpanel">
+            {% if overdue_books %}
+                {% for issue in overdue_books %}
+                <div class="overdue-card" id="issue-{{ issue.id }}" data-student="{{ issue.student.user_id }}" data-fine="{{ issue.fine_amount }}" data-date="{{ issue.due_date|date:'Y-m-d' }}">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="student-name">
+                                <i class="fas fa-user-graduate text-primary"></i>
+                                {{ issue.student.student_name }}
+                            </div>
+                            <small class="text-muted">{{ issue.student.reg_number }} | {{ issue.student.department.name }}</small>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="book-title">
+                                <i class="fas fa-book text-info"></i>
+                                {{ issue.book.title }}
+                            </div>
+                            <small class="text-muted">by {{ issue.book.author }}</small>
+                        </div>
+                        <div class="col-md-2">
+                            <div><strong>Due Date:</strong> {{ issue.due_date|date:"d M Y" }}</div>
+                            <span class="days-badge">{{ issue.days_overdue }} days overdue</span>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="fine-amount">₹{{ issue.fine_amount }}</div>
+                            <small>Fine amount</small>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="btn-group-vertical w-100">
+                                <button class="btn btn-sm btn-success action-btn" onclick="collectFine({{ issue.id }})">
+                                    <i class="fas fa-rupee-sign"></i> Collect
+                                </button>
+                                <button class="btn btn-sm btn-warning action-btn" onclick="waiveFine({{ issue.id }})">
+                                    <i class="fas fa-times"></i> Waive
+                                </button>
+                                <button class="btn btn-sm btn-info action-btn" onclick="sendReminder({{ issue.id }})">
+                                    <i class="fas fa-bell"></i> Remind
+                                </button>
+                                <button class="btn btn-sm btn-danger action-btn" onclick="returnAndCollect({{ issue.id }})">
+                                    <i class="fas fa-undo-alt"></i> Return & Collect
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="alert alert-success text-center py-4">
+                    <i class="fas fa-check-circle fa-3x mb-3"></i>
+                    <h5>No Overdue Books!</h5>
+                    <p class="mb-0">All books have been returned on time. Great job!</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- All Issued Books Tab -->
+        <div class="tab-pane fade" id="all" role="tabpanel">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Book</th>
+                            <th>Issue Date</th>
+                            <th>Due Date</th>
+                            <th>Status</th>
+                            <th>Fine</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for issue in all_issued %}
+                        <tr class="{% if issue.due_date < today %}table-danger{% endif %}">
+                            <td>
+                                <strong>{{ issue.student.student_name }}</strong><br>
+                                <small>{{ issue.student.reg_number }}</small>
+                            </td>
+                            <td>
+                                {{ issue.book.title }}<br>
+                                <small>{{ issue.book.author }}</small>
+                            </td>
+                            <td>{{ issue.issue_date|date:"d M Y" }}</td>
+                            <td>{{ issue.due_date|date:"d M Y" }}</td>
+                            <td>
+                                {% if issue.due_date < today %}
+                                    <span class="badge bg-danger">Overdue</span>
+                                {% else %}
+                                    <span class="badge bg-success">Active</span>
+                                {% endif %}
+                            </td>
+                            <td>₹{{ issue.fine_amount }}</td>
+                            <td>
+                                {% if issue.due_date < today %}
+                                <button class="btn btn-sm btn-success" onclick="collectFine({{ issue.id }})">
+                                    <i class="fas fa-rupee-sign"></i>
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center">No books currently issued</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Recent Collections Tab -->
+        <div class="tab-pane fade" id="collected" role="tabpanel">
+            {% if recent_collections %}
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Student</th>
+                                <th>Book</th>
+                                <th>Fine Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for collection in recent_collections %}
+                            <tr>
+                                <td>{{ collection.return_date|date:"d M Y" }}</td>
+                                <td>{{ collection.student.student_name }}</td>
+                                <td>{{ collection.book.title }}</td>
+                                <td>₹{{ collection.fine_amount }}</td>
+                                <td><span class="badge bg-success">Collected</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="alert alert-info text-center">
+                    <i class="fas fa-info-circle fa-2x mb-2"></i>
+                    <p>No recent fine collections</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Summary by Student -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-users"></i> Summary by Student</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Student Name</th>
+                                    <th>Reg Number</th>
+                                    <th>Department</th>
+                                    <th>Overdue Books</th>
+                                    <th>Total Fine</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for student in students_with_fines_list %}
+                                {% with student_overdue=overdue_books|dictsort:"student.id" %}
+                                <tr>
+                                    <td>{{ student.student_name }}</td>
+                                    <td>{{ student.reg_number }}</td>
+                                    <td>{{ student.department.name }}</td>
+                                    <td>
+                                        {% for issue in overdue_books %}
+                                            {% if issue.student.id == student.id %}
+                                                <div>{{ issue.book.title }}</div>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    <td>
+                                        {% with total=0 %}
+                                            {% for issue in overdue_books %}
+                                                {% if issue.student.id == student.id %}
+                                                    ₹{{ issue.fine_amount }}
+                                                {% endif %}
+                                            {% endfor %}
+                                        {% endwith %}
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-info" onclick="viewStudent('{{ student.user_id }}')">
+                                            <i class="fas fa-eye"></i> View
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endwith %}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden form for actions -->
+<form method="post" id="actionForm" style="display: none;">
+    {% csrf_token %}
+    <input type="hidden" name="issue_id" id="actionIssueId">
+    <input type="hidden" name="action" id="actionType">
+</form>
+
+<script>
+function collectFine(issueId) {
+    if(confirm('Mark fine as collected?')) {
+        document.getElementById('actionIssueId').value = issueId;
+        document.getElementById('actionType').value = 'collect';
+        document.getElementById('actionForm').submit();
+    }
+}
+
+function waiveFine(issueId) {
+    if(confirm('Waive off this fine?')) {
+        document.getElementById('actionIssueId').value = issueId;
+        document.getElementById('actionType').value = 'waive';
+        document.getElementById('actionForm').submit();
+    }
+}
+
+function sendReminder(issueId) {
+    if(confirm('Send reminder to student about overdue book?')) {
+        document.getElementById('actionIssueId').value = issueId;
+        document.getElementById('actionType').value = 'remind';
+        document.getElementById('actionForm').submit();
+    }
+}
+
+function returnAndCollect(issueId) {
+    if(confirm('Return book and collect fine?')) {
+        document.getElementById('actionIssueId').value = issueId;
+        document.getElementById('actionType').value = 'return_and_collect';
+        document.getElementById('actionForm').submit();
+    }
+}
+
+function applyFilters() {
+    const student = document.getElementById('studentFilter').value;
+    const status = document.getElementById('statusFilter').value;
+    const date = document.getElementById('dateFilter').value;
+    
+    const cards = document.querySelectorAll('#overdue .overdue-card');
+    
+    cards.forEach(card => {
+        let show = true;
+        
+        if (student && card.dataset.student !== student) {
+            show = false;
+        }
+        
+        if (status === 'high' && parseFloat(card.dataset.fine) < 100) {
+            show = false;
+        }
+        
+        if (status === 'low' && parseFloat(card.dataset.fine) > 100) {
+            show = false;
+        }
+        
+        if (date && card.dataset.date !== date) {
+            show = false;
+        }
+        
+        card.style.display = show ? 'block' : 'none';
+    });
+}
+
+function viewStudent(studentId) {
+    // Highlight all cards for this student
+    const cards = document.querySelectorAll('.overdue-card');
+    cards.forEach(card => {
+        if (card.dataset.student === studentId) {
+            card.style.backgroundColor = '#fff3cd';
+            setTimeout(() => {
+                card.style.backgroundColor = '';
+            }, 3000);
+        }
+    });
+}
+
+// Calculate total fine dynamically
+function calculateTotal() {
+    let total = 0;
+    document.querySelectorAll('.fine-amount').forEach(el => {
+        const amount = parseFloat(el.textContent.replace('₹', '')) || 0;
+        total += amount;
+    });
+    return total;
+}
+
+// Auto-refresh every 30 seconds (optional)
+// setInterval(function() {
+//     location.reload();
+// }, 30000);
+
+// Keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    // Ctrl+F to focus filter
+    if (e.ctrlKey && e.key === 'f') {
+        e.preventDefault();
+        document.getElementById('studentFilter').focus();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,438 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Issue Book{% endblock %}
+
+{% block extra_css %}
+<style>
+    .student-card, .book-card {
+        border-left: 4px solid #dee2e6;
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .student-card:hover, .book-card:hover {
+        background: #e9ecef;
+        transform: translateX(5px);
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .student-card.selected {
+        border-left-color: #28a745;
+        background: #d4edda;
+    }
+    .book-card.selected {
+        border-left-color: #007bff;
+        background: #cce5ff;
+    }
+    .student-card.has-fines {
+        border-left-color: #dc3545;
+        background: #f8d7da;
+    }
+    .badge-available {
+        background: #28a745;
+        color: white;
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+    .selected-info {
+        background: #d4edda;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 15px;
+        border-left: 4px solid #28a745;
+    }
+    .fine-alert {
+        background: #f8d7da;
+        border-left: 4px solid #dc3545;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 15px;
+    }
+    .search-box {
+        margin-bottom: 20px;
+    }
+    .stats-box {
+        background: #e9ecef;
+        padding: 10px;
+        border-radius: 5px;
+        margin-bottom: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- Messages -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card bg-success text-white mb-4">
+                <div class="card-body">
+                    <h2><i class="fas fa-hand-holding-heart"></i> Issue Book to Student</h2>
+                    <p class="mb-0">Select a student and book to issue</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Student Selection -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-user-graduate"></i> Select Student</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Stats -->
+                    <div class="stats-box">
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <strong>{{ students.count }}</strong><br>
+                                <small>Total Students</small>
+                            </div>
+                            <div class="col-6">
+                                <strong id="selectedStudentCount">0</strong><br>
+                                <small>Selected</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search Student -->
+                    <div class="search-box">
+                        <input type="text" class="form-control" id="studentSearch" 
+                               placeholder="Search by name or registration number..." 
+                               onkeyup="filterStudents()">
+                    </div>
+
+                    <!-- Student List -->
+                    <div id="studentList" style="max-height: 400px; overflow-y: auto;">
+                        {% for student in students %}
+                        <div class="student-card {% if student.has_fines %}has-fines{% endif %}" 
+                             id="student-{{ student.user_id }}"
+                             onclick="selectStudent('{{ student.user_id }}', '{{ student.student_name|escapejs }}', '{{ student.reg_number|escapejs }}', '{{ student.department.name|escapejs }}', {{ student.has_fines|lower }}, {{ student.total_fine|default:0 }})">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>{{ student.student_name }}</strong><br>
+                                    <small>{{ student.reg_number }} | {{ student.department.name }}</small><br>
+                                    <small class="text-muted">Books Issued: {{ student.issued_books_count }}/5</small>
+                                </div>
+                                {% if student.has_fines %}
+                                <span class="badge bg-danger">Fine: ₹{{ student.total_fine }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted text-center">No students found</p>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Selected Student Display -->
+                    <div id="selectedStudentSection" style="display: none;">
+                        <div class="selected-info">
+                            <h6><i class="fas fa-check-circle text-success"></i> Selected Student:</h6>
+                            <p class="mb-1" id="selectedStudentName"></p>
+                            <small id="selectedStudentDetails"></small>
+                            <input type="hidden" id="selectedStudentId" value="">
+                        </div>
+                    </div>
+
+                    <!-- Fine Alert -->
+                    <div id="fineAlert" class="fine-alert" style="display: none;">
+                        <h6><i class="fas fa-exclamation-triangle"></i> Fine Alert!</h6>
+                        <p id="fineMessage"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Book Selection -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-book"></i> Select Book</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Stats -->
+                    <div class="stats-box">
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <strong>{{ available_books.count }}</strong><br>
+                                <small>Available Books</small>
+                            </div>
+                            <div class="col-6">
+                                <strong id="selectedBookCount">0</strong><br>
+                                <small>Selected</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search Book -->
+                    <div class="search-box">
+                        <input type="text" class="form-control" id="bookSearch" 
+                               placeholder="Search by title, author, or ISBN..." 
+                               onkeyup="filterBooks()">
+                    </div>
+
+                    <!-- Book List -->
+                    <div id="bookList" style="max-height: 400px; overflow-y: auto;">
+                        {% for book in available_books %}
+                        <div class="book-card" id="book-{{ book.id }}"
+                             onclick="selectBook('{{ book.id }}', '{{ book.title|escapejs }}', '{{ book.author|escapejs }}', '{{ book.isbn|escapejs }}', {{ book.available_copies }})">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>{{ book.title }}</strong><br>
+                                    <small>by {{ book.author }}</small><br>
+                                    <small class="text-muted">ISBN: {{ book.isbn }}</small>
+                                </div>
+                                <span class="badge-available">{{ book.available_copies }} left</span>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted text-center">No books available</p>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Selected Book Display -->
+                    <div id="selectedBookSection" style="display: none;">
+                        <div class="selected-info">
+                            <h6><i class="fas fa-check-circle text-success"></i> Selected Book:</h6>
+                            <p class="mb-1" id="selectedBookTitle"></p>
+                            <small id="selectedBookDetails"></small>
+                            <input type="hidden" id="selectedBookId" value="">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Issue Form -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="fas fa-calendar-alt"></i> Issue Details</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="issueForm" action="{% url 'issue_book' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="student_id" id="formStudentId" value="">
+                        <input type="hidden" name="book_id" id="formBookId" value="">
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Issue Date</label>
+                                <input type="text" class="form-control" value="{{ today|date:'Y-m-d' }}" readonly>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Due Date (14 days)</label>
+                                <input type="text" class="form-control" value="{{ due_date|date:'Y-m-d' }}" readonly>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Fine per day</label>
+                                <input type="text" class="form-control" value="₹10" readonly>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Terms & Conditions:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>Books are issued for 14 days only</li>
+                                <li>Late return fine is ₹10 per day</li>
+                                <li>Maximum 5 books per student</li>
+                                <li>Students with fines cannot issue new books</li>
+                            </ul>
+                        </div>
+
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-success btn-lg" id="issueButton" disabled>
+                                <i class="fas fa-hand-holding-heart"></i> Issue Book
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-lg" onclick="resetForm()">
+                                <i class="fas fa-undo"></i> Reset
+                            </button>
+                            <a href="{% url 'librarian_dashboard' %}" class="btn btn-info btn-lg">
+                                <i class="fas fa-tachometer-alt"></i> Dashboard
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Global variables
+let selectedStudent = null;
+let selectedBook = null;
+
+// Filter students
+function filterStudents() {
+    const query = document.getElementById('studentSearch').value.toLowerCase();
+    const cards = document.querySelectorAll('#studentList .student-card');
+    let visibleCount = 0;
+    
+    cards.forEach(card => {
+        const text = card.textContent.toLowerCase();
+        if (text.includes(query)) {
+            card.style.display = 'block';
+            visibleCount++;
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+
+// Filter books
+function filterBooks() {
+    const query = document.getElementById('bookSearch').value.toLowerCase();
+    const cards = document.querySelectorAll('#bookList .book-card');
+    let visibleCount = 0;
+    
+    cards.forEach(card => {
+        const text = card.textContent.toLowerCase();
+        if (text.includes(query)) {
+            card.style.display = 'block';
+            visibleCount++;
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+
+// Select student
+function selectStudent(id, name, regNo, dept, hasFines, fineAmount) {
+    // Remove previous selection
+    document.querySelectorAll('.student-card').forEach(c => c.classList.remove('selected'));
+    
+    // Add selection
+    const studentCard = document.getElementById(`student-${id}`);
+    if (studentCard) {
+        studentCard.classList.add('selected');
+    }
+    
+    selectedStudent = {id, name, regNo, dept};
+    
+    // Update display
+    document.getElementById('selectedStudentName').innerHTML = 
+        `<strong>${name}</strong><br>${regNo} | ${dept}`;
+    document.getElementById('selectedStudentId').value = id;
+    document.getElementById('formStudentId').value = id;
+    document.getElementById('selectedStudentSection').style.display = 'block';
+    document.getElementById('selectedStudentCount').innerText = '1';
+    
+    // Check for fines
+    if (hasFines) {
+        document.getElementById('fineAlert').style.display = 'block';
+        document.getElementById('fineMessage').innerHTML = 
+            `Student has pending fines of ₹${fineAmount}. Please collect fines before issuing.`;
+        document.getElementById('issueButton').disabled = true;
+    } else {
+        document.getElementById('fineAlert').style.display = 'none';
+    }
+    
+    checkIssueButton();
+}
+
+// Select book
+function selectBook(id, title, author, isbn, available) {
+    if (available <= 0) {
+        alert('This book is not available');
+        return;
+    }
+    
+    // Remove previous selection
+    document.querySelectorAll('.book-card').forEach(c => c.classList.remove('selected'));
+    
+    // Add selection
+    const bookCard = document.getElementById(`book-${id}`);
+    if (bookCard) {
+        bookCard.classList.add('selected');
+    }
+    
+    selectedBook = {id, title, author, isbn};
+    
+    // Update display
+    document.getElementById('selectedBookTitle').innerHTML = 
+        `<strong>${title}</strong><br>by ${author}`;
+    document.getElementById('selectedBookDetails').innerHTML = `ISBN: ${isbn}`;
+    document.getElementById('selectedBookId').value = id;
+    document.getElementById('formBookId').value = id;
+    document.getElementById('selectedBookSection').style.display = 'block';
+    document.getElementById('selectedBookCount').innerText = '1';
+    
+    checkIssueButton();
+}
+
+// Check if issue button should be enabled
+function checkIssueButton() {
+    const button = document.getElementById('issueButton');
+    const fineAlert = document.getElementById('fineAlert').style.display === 'block';
+    
+    if (selectedStudent && selectedBook && !fineAlert) {
+        button.disabled = false;
+    } else {
+        button.disabled = true;
+    }
+}
+
+// Reset form
+function resetForm() {
+    selectedStudent = null;
+    selectedBook = null;
+    
+    document.getElementById('selectedStudentSection').style.display = 'none';
+    document.getElementById('selectedBookSection').style.display = 'none';
+    document.getElementById('fineAlert').style.display = 'none';
+    document.getElementById('issueButton').disabled = true;
+    document.getElementById('selectedStudentCount').innerText = '0';
+    document.getElementById('selectedBookCount').innerText = '0';
+    document.getElementById('formStudentId').value = '';
+    document.getElementById('formBookId').value = '';
+    
+    document.querySelectorAll('.student-card').forEach(c => c.classList.remove('selected'));
+    document.querySelectorAll('.book-card').forEach(c => c.classList.remove('selected'));
+}
+
+// Form validation
+document.getElementById('issueForm').addEventListener('submit', function(e) {
+    if (!selectedStudent || !selectedBook) {
+        e.preventDefault();
+        alert('Please select both student and book');
+        return false;
+    }
+    
+    // Show loading state
+    const btn = document.getElementById('issueButton');
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+    btn.disabled = true;
+    
+    return true;
+});
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Issue book page loaded');
+    
+    // Add double-click protection
+    document.getElementById('issueForm').addEventListener('submit', function() {
+        const btn = document.getElementById('issueButton');
+        btn.disabled = true;
+    });
+});
+</script>
+{% endblock %}

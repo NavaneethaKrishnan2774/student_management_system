@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Search Books{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h2><i class="fas fa-search"></i> Search Books</h2>
+                    <p class="mb-0">Find books in the library collection</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Form -->
+    <div class="row mb-4">
+        <div class="col-md-8 mx-auto">
+            <form method="get" action="{% url 'search_books' %}">
+                <div class="input-group">
+                    <input type="text" class="form-control form-control-lg" 
+                           name="q" value="{{ query }}" 
+                           placeholder="Search by title, author, ISBN, or publisher...">
+                    <button class="btn btn-primary btn-lg" type="submit">
+                        <i class="fas fa-search"></i> Search
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if query %}
+    <!-- Search Results -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-book"></i> Search Results</h5>
+                    <span class="badge bg-light text-dark">{{ total_results }} books found</span>
+                </div>
+                <div class="card-body">
+                    {% if books %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Title</th>
+                                        <th>Author</th>
+                                        <th>ISBN</th>
+                                        <th>Publisher</th>
+                                        <th>Year</th>
+                                        <th>Available</th>
+                                        <th>Total</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for book in books %}
+                                    <tr>
+                                        <td><strong>{{ book.title }}</strong></td>
+                                        <td>{{ book.author }}</td>
+                                        <td><small>{{ book.isbn }}</small></td>
+                                        <td>{{ book.publisher|default:"-" }}</td>
+                                        <td>{{ book.publication_year|default:"-" }}</td>
+                                        <td>
+                                            <span class="badge {% if book.available_copies > 0 %}bg-success{% else %}bg-danger{% endif %}">
+                                                {{ book.available_copies }}
+                                            </span>
+                                        </td>
+                                        <td>{{ book.total_copies }}</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-primary" onclick="viewBook({{ book.id }})">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-success" onclick="issueBook({{ book.id }})">
+                                                <i class="fas fa-hand-holding-heart"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-book-open fa-4x text-muted mb-3"></i>
+                            <p class="text-muted">No books found matching "{{ query }}"</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function viewBook(bookId) {
+    window.location.href = `/library/book/${bookId}/`;
+}
+
+function issueBook(bookId) {
+    window.location.href = `/library/issue-book/?book=${bookId}`;
+}
+</script>
+{% endblock %}

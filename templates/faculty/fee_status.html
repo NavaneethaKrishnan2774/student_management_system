@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Fee Status{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h2><i class="fas fa-money-bill-wave"></i> Fee Status</h2>
+                    <p>Department: {{ faculty.department.name }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5>Total Collected</h5>
+                    <h3>₹{{ total_collected|default:"0" }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <h5>Total Pending</h5>
+                    <h3>₹{{ total_pending|default:"0" }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5>Collection Rate</h5>
+                    <h3>{{ collection_rate|default:"0" }}%</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Fee Table -->
+    <div class="card">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-list"></i> Student Fee Details</h5>
+            <a href="{% url 'export_fees' %}" class="btn btn-light btn-sm">
+                <i class="fas fa-download"></i> Export
+            </a>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover" id="feeTable">
+                    <thead>
+                        <tr>
+                            <th>Reg Number</th>
+                            <th>Student Name</th>
+                            <th>Year</th>
+                            <th>Total Fees</th>
+                            <th>Paid</th>
+                            <th>Pending</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for data in fee_data %}
+                        <tr>
+                            <td>{{ data.student.reg_number }}</td>
+                            <td>{{ data.student.student_name }}</td>
+                            <td>{{ data.student.year_of_studying }}</td>
+                            <td>₹{{ data.total_fees }}</td>
+                            <td class="text-success">₹{{ data.paid_fees }}</td>
+                            <td class="text-danger">₹{{ data.pending_fees }}</td>
+                            <td>
+                                {% if data.pending_fees == 0 %}
+                                    <span class="badge bg-success">Paid</span>
+                                {% else %}
+                                    <span class="badge bg-warning">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-primary" onclick="viewDetails('{{ data.student.id }}')">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn btn-sm btn-success" onclick="sendReminder('{{ data.student.id }}')">
+                                    <i class="fas fa-bell"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center">No students found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function viewDetails(studentId) {
+    window.location.href = `/faculty/student-fees/${studentId}/`;
+}
+
+function sendReminder(studentId) {
+    if(confirm('Send fee reminder to this student?')) {
+        fetch(`/faculty/send-fee-reminder/${studentId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        }).then(response => {
+            if(response.ok) {
+                alert('Reminder sent successfully!');
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

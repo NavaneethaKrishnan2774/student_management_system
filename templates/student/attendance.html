@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Attendance{% endblock %}
+
+{% block extra_css %}
+<style>
+    .attendance-card {
+        border-radius: 15px;
+        transition: transform 0.3s;
+    }
+    .attendance-card:hover {
+        transform: translateY(-5px);
+    }
+    .progress {
+        height: 25px;
+        border-radius: 10px;
+    }
+    .progress-bar {
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .subject-badge {
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-weight: 500;
+    }
+    .calendar-day {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 2px;
+    }
+    .calendar-day.present {
+        background-color: #d4edda;
+        color: #155724;
+        border: 2px solid #28a745;
+    }
+    .calendar-day.absent {
+        background-color: #f8d7da;
+        color: #721c24;
+        border: 2px solid #dc3545;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="mb-0"><i class="fas fa-calendar-check"></i> My Attendance</h2>
+                            <p class="mb-0">Track your attendance records</p>
+                        </div>
+                        <div class="text-end">
+                            <h3 class="mb-0">{{ attendance_percentage|floatformat:1 }}%</h3>
+                            <small>Overall Attendance</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card attendance-card border-success">
+                <div class="card-body text-center">
+                    <i class="fas fa-check-circle fa-3x text-success mb-2"></i>
+                    <h3 class="mb-0">{{ present }}</h3>
+                    <p class="text-muted mb-0">Present Days</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card attendance-card border-danger">
+                <div class="card-body text-center">
+                    <i class="fas fa-times-circle fa-3x text-danger mb-2"></i>
+                    <h3 class="mb-0">{{ absent }}</h3>
+                    <p class="text-muted mb-0">Absent Days</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card attendance-card border-info">
+                <div class="card-body text-center">
+                    <i class="fas fa-book-open fa-3x text-info mb-2"></i>
+                    <h3 class="mb-0">{{ total }}</h3>
+                    <p class="text-muted mb-0">Total Classes</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card attendance-card border-warning">
+                <div class="card-body text-center">
+                    <i class="fas fa-chart-line fa-3x text-warning mb-2"></i>
+                    <h3 class="mb-0">{{ attendance_percentage|floatformat:1 }}%</h3>
+                    <p class="text-muted mb-0">Percentage</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subject-wise Attendance -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie"></i> Subject-wise Attendance</h5>
+                </div>
+                <div class="card-body">
+                    {% for subject in subject_stats %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>
+                                <span class="subject-badge bg-light">{{ subject.subject }}</span>
+                            </span>
+                            <span class="fw-bold">{{ subject.present }}/{{ subject.total }} ({{ subject.percentage|floatformat:1 }}%)</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar {% if subject.percentage >= 75 %}bg-success{% elif subject.percentage >= 60 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                 style="width:{{ subject.percentage }}%">
+                                {{ subject.percentage|floatformat:1 }}%
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center">No attendance records found</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Attendance Calendar Preview -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-calendar-alt"></i> Recent Attendance</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-center mb-3">
+                        {% for attendance in attendances|slice:":30" %}
+                        <div class="calendar-day {% if attendance.status %}present{% else %}absent{% endif %}" 
+                             title="{{ attendance.date|date:'d M Y' }} - {{ attendance.subject }} - {% if attendance.status %}Present{% else %}Absent{% endif %}">
+                            {{ attendance.date|date:"d" }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="text-center">
+                        <span class="badge bg-success me-2">Present</span>
+                        <span class="badge bg-danger">Absent</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Attendance Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-table"></i> Detailed Attendance Records</h5>
+                    <div>
+                        <select class="form-select form-select-sm" id="subjectFilter" style="width: auto; display: inline-block;">
+                            <option value="">All Subjects</option>
+                            {% for subject in subject_stats %}
+                            <option value="{{ subject.subject }}">{{ subject.subject }}</option>
+                            {% endfor %}
+                        </select>
+                        <input type="month" class="form-control form-control-sm" id="monthFilter" style="width: auto; display: inline-block;">
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="attendanceTable">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Subject</th>
+                                    <th>Status</th>
+                                    <th>Marked By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for attendance in attendances %}
+                                <tr>
+                                    <td>{{ attendance.date|date:"d M Y" }}</td>
+                                    <td><span class="subject-badge bg-light">{{ attendance.subject }}</span></td>
+                                    <td>
+                                        {% if attendance.status %}
+                                        <span class="badge bg-success">Present</span>
+                                        {% else %}
+                                        <span class="badge bg-danger">Absent</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ attendance.marked_by.faculty_name|default:"-" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center">No attendance records found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('subjectFilter').addEventListener('change', function() {
+    filterTable();
+});
+
+document.getElementById('monthFilter').addEventListener('change', function() {
+    filterTable();
+});
+
+function filterTable() {
+    const subject = document.getElementById('subjectFilter').value;
+    const month = document.getElementById('monthFilter').value;
+    const rows = document.querySelectorAll('#attendanceTable tbody tr');
+    
+    rows.forEach(row => {
+        let show = true;
+        
+        if (subject) {
+            const rowSubject = row.cells[1].innerText;
+            if (!rowSubject.includes(subject)) show = false;
+        }
+        
+        if (month && show) {
+            const dateStr = row.cells[0].innerText;
+            const rowMonth = new Date(dateStr).toISOString().slice(0, 7);
+            if (rowMonth !== month) show = false;
+        }
+        
+        row.style.display = show ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Results{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-chart-line"></i> My Exam Results</h4>
+                </div>
+                <div class="card-body">
+                    {% if results %}
+                        {% for result in results %}
+                            <div class="card mb-3 {% if not result.viewed_at %}border-warning{% endif %}">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">Semester {{ result.semester }} - {{ result.exam_type }}</h5>
+                                    <span class="badge {% if not result.viewed_at %}bg-warning{% else %}bg-success{% endif %}">
+                                        {% if not result.viewed_at %}New{% else %}Viewed{% endif %}
+                                    </span>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row mb-3">
+                                        <div class="col-md-3">
+                                            <strong>Total Marks:</strong> {{ result.total_marks }}
+                                        </div>
+                                        <div class="col-md-3">
+                                            <strong>Percentage:</strong> {{ result.percentage }}%
+                                        </div>
+                                        <div class="col-md-3">
+                                            <strong>Grade:</strong> {{ result.grade }}
+                                        </div>
+                                        <div class="col-md-3">
+                                            <strong>SGPA:</strong> {{ result.sgpa }}
+                                        </div>
+                                    </div>
+                                    
+                                    <h6>Subject-wise Marks:</h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Subject</th>
+                                                    <th>Marks Obtained</th>
+                                                    <th>Maximum Marks</th>
+                                                    <th>Percentage</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for subject, marks in result.subject_results.items %}
+                                                <tr>
+                                                    <td>{{ subject }}</td>
+                                                    <td>{{ marks.obtained }}</td>
+                                                    <td>{{ marks.maximum }}</td>
+                                                    <td>
+                                                        {% widthratio marks.obtained marks.maximum 100 %}%
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    
+                                    {% if result.result_pdf %}
+                                        <a href="{{ result.result_pdf.url }}" class="btn btn-primary" target="_blank">
+                                            <i class="fas fa-download"></i> Download Result
+                                        </a>
+                                    {% endif %}
+                                    
+                                    <small class="text-muted d-block mt-2">
+                                        Published on: {{ result.result_date|date:"d M Y" }}
+                                        {% if result.viewed_at %}
+                                            | Viewed on: {{ result.viewed_at|date:"d M Y h:i A" }}
+                                        {% endif %}
+                                    </small>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">No results available yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

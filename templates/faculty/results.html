@@ -1,0 +1,661 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}Upload Results{% endblock %}
+
+{% block extra_css %}
+<style>
+    .result-card {
+        border-radius: 15px;
+        transition: transform 0.3s;
+    }
+    .result-card:hover {
+        transform: translateY(-5px);
+    }
+    .filter-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 20px;
+        border-radius: 15px;
+        color: white;
+    }
+    .upload-section {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        padding: 20px;
+        border-radius: 15px;
+        color: white;
+    }
+    .subject-input-group {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 10px;
+        position: relative;
+    }
+    .remove-subject {
+        position: absolute;
+        right: 10px;
+        top: 10px;
+        color: #dc3545;
+        cursor: pointer;
+    }
+    .remove-subject:hover {
+        color: #bd2130;
+    }
+    .quick-stats-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .summary-icon {
+        font-size: 2.5rem;
+        opacity: 0.7;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="mb-0"><i class="fas fa-chart-line"></i> Upload Results</h2>
+                            <p class="mb-0">Add and manage exam results for students</p>
+                        </div>
+                        <div>
+                            <span class="badge bg-light text-dark p-2">
+                                <i class="fas fa-building"></i> {{ faculty.department.name }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="quick-stats-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Total Students</h6>
+                        <h3 class="mb-0">{{ total_students }}</h3>
+                    </div>
+                    <div class="summary-icon text-primary">
+                        <i class="fas fa-users"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="quick-stats-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Results Uploaded</h6>
+                        <h3 class="mb-0 text-success">{{ total_results }}</h3>
+                    </div>
+                    <div class="summary-icon text-success">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="quick-stats-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Pending Uploads</h6>
+                        <h3 class="mb-0 text-warning">{{ pending_results }}</h3>
+                    </div>
+                    <div class="summary-icon text-warning">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="quick-stats-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Toppers (80%+)</h6>
+                        <h3 class="mb-0 text-info">{{ toppers_count }}</h3>
+                    </div>
+                    <div class="summary-icon text-info">
+                        <i class="fas fa-trophy"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-section mb-4">
+        <form method="get" id="filterForm">
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label text-white">Semester</label>
+                    <select class="form-control" name="semester" id="semesterSelect">
+                        <option value="">All Semesters</option>
+                        {% for i in "12345678"|make_list %}
+                        <option value="{{ i }}" {% if request.GET.semester == i %}selected{% endif %}>Semester {{ i }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label text-white">Exam Type</label>
+                    <select class="form-control" name="exam_type" id="examTypeSelect">
+                        <option value="">All Types</option>
+                        <option value="Internal" {% if request.GET.exam_type == 'Internal' %}selected{% endif %}>Internal</option>
+                        <option value="External" {% if request.GET.exam_type == 'External' %}selected{% endif %}>External</option>
+                        <option value="Final" {% if request.GET.exam_type == 'Final' %}selected{% endif %}>Final</option>
+                        <option value="Supplementary" {% if request.GET.exam_type == 'Supplementary' %}selected{% endif %}>Supplementary</option>
+                    </select>
+                </div>
+                <div class="col-md-2 mb-3">
+                    <label class="form-label text-white">Year</label>
+                    <select class="form-control" name="year" id="yearSelect">
+                        <option value="">All Years</option>
+                        <option value="1" {% if request.GET.year == '1' %}selected{% endif %}>1st Year</option>
+                        <option value="2" {% if request.GET.year == '2' %}selected{% endif %}>2nd Year</option>
+                        <option value="3" {% if request.GET.year == '3' %}selected{% endif %}>3rd Year</option>
+                        <option value="4" {% if request.GET.year == '4' %}selected{% endif %}>4th Year</option>
+                    </select>
+                </div>
+                <div class="col-md-2 mb-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-light w-100">
+                        <i class="fas fa-filter"></i> Apply Filters
+                    </button>
+                </div>
+                <div class="col-md-2 mb-3 d-flex align-items-end">
+                    <a href="{% url 'faculty_results' %}" class="btn btn-outline-light w-100">
+                        <i class="fas fa-redo"></i> Reset
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="row">
+        <!-- Upload Form -->
+        <div class="col-md-5 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-upload"></i> Add New Result</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" id="singleResultForm">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Student</label>
+                            <select class="form-control" name="student_user_id" required>
+                                <option value="">Select Student</option>
+                                {% for student in students %}
+                                <option value="{{ student.user_id }}">{{ student.student_name }} ({{ student.reg_number }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Semester</label>
+                                <select class="form-control" name="semester" required>
+                                    <option value="">Select</option>
+                                    <option value="1">Semester 1</option>
+                                    <option value="2">Semester 2</option>
+                                    <option value="3">Semester 3</option>
+                                    <option value="4">Semester 4</option>
+                                    <option value="5">Semester 5</option>
+                                    <option value="6">Semester 6</option>
+                                    <option value="7">Semester 7</option>
+                                    <option value="8">Semester 8</option>
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Exam Type</label>
+                                <select class="form-control" name="exam_type" required>
+                                    <option value="">Select</option>
+                                    <option value="Internal">Internal</option>
+                                    <option value="External">External</option>
+                                    <option value="Final">Final</option>
+                                    <option value="Supplementary">Supplementary</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- Subjects Container -->
+                        <div id="subjectsContainer">
+                            <div class="subject-input-group" id="subject-1">
+                                <div class="row">
+                                    <div class="col-md-5">
+                                        <input type="text" class="form-control" name="subject_name[]" placeholder="Subject Name" required>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="number" class="form-control" name="obtained_marks[]" placeholder="Obtained" required onkeyup="calculateTotal()">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="number" class="form-control" name="max_marks[]" placeholder="Max Marks" value="100" required onkeyup="calculateTotal()">
+                                    </div>
+                                    <div class="col-md-1">
+                                        <span class="remove-subject" onclick="removeSubject(1)">
+                                            <i class="fas fa-times-circle fa-2x"></i>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button type="button" class="btn btn-primary btn-sm mb-3" onclick="addSubject()">
+                            <i class="fas fa-plus"></i> Add Subject
+                        </button>
+                        
+                        <!-- Hidden field to store subject results as JSON -->
+                        <input type="hidden" name="subject_results" id="subject_results_json">
+                        
+                        <!-- Result Summary -->
+                        <div class="row mt-3">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Total Marks</label>
+                                <input type="number" class="form-control" name="total_marks" id="totalMarks" readonly>
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Percentage</label>
+                                <input type="number" class="form-control" name="percentage" id="percentage" step="0.01" readonly>
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Grade</label>
+                                <input type="text" class="form-control" name="grade" id="grade" readonly>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">SGPA</label>
+                                <input type="number" class="form-control" name="sgpa" id="sgpa" step="0.01">
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Result Date</label>
+                                <input type="date" class="form-control" name="result_date" value="{{ current_date|date:'Y-m-d' }}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Result PDF (Optional)</label>
+                            <input type="file" class="form-control" name="result_pdf" accept=".pdf">
+                        </div>
+                        
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fas fa-save"></i> Upload Result
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Results -->
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-history"></i> Recent Uploads</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Reg Number</th>
+                                    <th>Semester</th>
+                                    <th>Percentage</th>
+                                    <th>Grade</th>
+                                    <th>Date</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for result in results %}
+                                <tr>
+                                    <td>{{ result.student.student_name }}</td>
+                                    <td>{{ result.student.reg_number }}</td>
+                                    <td>{{ result.semester }}</td>
+                                    <td>
+                                        <div class="progress" style="height: 20px;">
+                                            <div class="progress-bar {% if result.percentage >= 80 %}bg-success{% elif result.percentage >= 60 %}bg-info{% elif result.percentage >= 40 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                                 style="width: {{ result.percentage }}%">
+                                                {{ result.percentage|floatformat:1 }}%
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ result.grade }}</td>
+                                    <td>{{ result.result_date|date:"d M Y" }}</td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-primary" onclick="viewResult({{ result.id }})">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-warning" onclick="editResult({{ result.id }})">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-danger" onclick="deleteResult({{ result.id }})">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center py-4">
+                                        <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+                                        <p class="text-muted">No results uploaded yet</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    {% if results.has_other_pages %}
+                    <nav aria-label="Page navigation" class="mt-3">
+                        <ul class="pagination justify-content-center">
+                            {% if results.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ results.previous_page_number }}{% if request.GET.semester %}&semester={{ request.GET.semester }}{% endif %}{% if request.GET.exam_type %}&exam_type={{ request.GET.exam_type }}{% endif %}{% if request.GET.year %}&year={{ request.GET.year }}{% endif %}">
+                                    Previous
+                                </a>
+                            </li>
+                            {% endif %}
+                            
+                            {% for i in results.paginator.page_range %}
+                                {% if results.number == i %}
+                                <li class="page-item active"><span class="page-link">{{ i }}</span></li>
+                                {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ i }}{% if request.GET.semester %}&semester={{ request.GET.semester }}{% endif %}{% if request.GET.exam_type %}&exam_type={{ request.GET.exam_type }}{% endif %}{% if request.GET.year %}&year={{ request.GET.year }}{% endif %}">
+                                        {{ i }}
+                                    </a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if results.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ results.next_page_number }}{% if request.GET.semester %}&semester={{ request.GET.semester }}{% endif %}{% if request.GET.exam_type %}&exam_type={{ request.GET.exam_type }}{% endif %}{% if request.GET.year %}&year={{ request.GET.year }}{% endif %}">
+                                    Next
+                                </a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Bulk Upload Option -->
+            <div class="card mt-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-file-excel"></i> Bulk Upload</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" action="{% url 'bulk_upload_results' %}">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Semester</label>
+                                <select class="form-control" name="semester" required>
+                                    <option value="">Select</option>
+                                    {% for i in "12345678"|make_list %}
+                                    <option value="{{ i }}">Semester {{ i }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Exam Type</label>
+                                <select class="form-control" name="exam_type" required>
+                                    <option value="">Select</option>
+                                    <option value="Internal">Internal</option>
+                                    <option value="External">External</option>
+                                    <option value="Final">Final</option>
+                                    <option value="Supplementary">Supplementary</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Excel/CSV File</label>
+                                <input type="file" class="form-control" name="bulk_file" accept=".csv,.xlsx,.xls" required>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-upload"></i> Upload Bulk Results
+                            </button>
+                            <a href="{% static 'samples/result_template.xlsx' %}" class="btn btn-info">
+                                <i class="fas fa-download"></i> Download Template
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let subjectCount = 1;
+
+// Add subject input field
+function addSubject() {
+    subjectCount++;
+    const container = document.getElementById('subjectsContainer');
+    const newSubject = document.createElement('div');
+    newSubject.className = 'subject-input-group';
+    newSubject.id = `subject-${subjectCount}`;
+    newSubject.innerHTML = `
+        <div class="row">
+            <div class="col-md-5">
+                <input type="text" class="form-control" name="subject_name[]" placeholder="Subject Name" required>
+            </div>
+            <div class="col-md-3">
+                <input type="number" class="form-control" name="obtained_marks[]" placeholder="Obtained" required onkeyup="calculateTotal()">
+            </div>
+            <div class="col-md-3">
+                <input type="number" class="form-control" name="max_marks[]" placeholder="Max Marks" value="100" required onkeyup="calculateTotal()">
+            </div>
+            <div class="col-md-1">
+                <span class="remove-subject" onclick="removeSubject(${subjectCount})">
+                    <i class="fas fa-times-circle fa-2x"></i>
+                </span>
+            </div>
+        </div>
+    `;
+    container.appendChild(newSubject);
+}
+
+// Remove subject input field
+function removeSubject(id) {
+    if (subjectCount > 1) {
+        document.getElementById(`subject-${id}`).remove();
+        subjectCount--;
+        calculateTotal();
+    }
+}
+
+// Calculate total marks, percentage, and grade
+function calculateTotal() {
+    let totalObtained = 0;
+    let totalMax = 0;
+    let subjectResults = {};
+    
+    const subjectNames = document.querySelectorAll('input[name="subject_name[]"]');
+    const obtainedMarks = document.querySelectorAll('input[name="obtained_marks[]"]');
+    const maxMarks = document.querySelectorAll('input[name="max_marks[]"]');
+    
+    for (let i = 0; i < subjectNames.length; i++) {
+        const subject = subjectNames[i].value;
+        const obtained = parseFloat(obtainedMarks[i].value) || 0;
+        const max = parseFloat(maxMarks[i].value) || 100;
+        
+        if (subject) {
+            subjectResults[subject] = {
+                'obtained': obtained,
+                'maximum': max
+            };
+        }
+        
+        totalObtained += obtained;
+        totalMax += max;
+    }
+    
+    // Set the hidden JSON field
+    document.getElementById('subject_results_json').value = JSON.stringify(subjectResults);
+    
+    document.getElementById('totalMarks').value = totalObtained;
+    
+    if (totalMax > 0) {
+        const percentage = (totalObtained / totalMax) * 100;
+        document.getElementById('percentage').value = percentage.toFixed(2);
+        
+        // Calculate grade
+        let grade = '';
+        if (percentage >= 90) grade = 'A+';
+        else if (percentage >= 80) grade = 'A';
+        else if (percentage >= 70) grade = 'B+';
+        else if (percentage >= 60) grade = 'B';
+        else if (percentage >= 50) grade = 'C+';
+        else if (percentage >= 40) grade = 'C';
+        else grade = 'F';
+        
+        document.getElementById('grade').value = grade;
+        
+        // Calculate SGPA (simplified)
+        const sgpa = (percentage / 10).toFixed(2);
+        document.getElementById('sgpa').value = sgpa;
+    }
+}
+
+// Form submission handler
+document.getElementById('singleResultForm').addEventListener('submit', function(e) {
+    // Ensure subject results are calculated before submit
+    calculateTotal();
+    
+    // Optional: Add validation
+    const studentSelect = document.querySelector('select[name="student_user_id"]');
+    if (!studentSelect.value) {
+        e.preventDefault();
+        alert('Please select a student');
+        return false;
+    }
+    
+    // Validate that at least one subject is added
+    const subjectNames = document.querySelectorAll('input[name="subject_name[]"]');
+    let hasValidSubject = false;
+    for (let i = 0; i < subjectNames.length; i++) {
+        if (subjectNames[i].value.trim() !== '') {
+            hasValidSubject = true;
+            break;
+        }
+    }
+    
+    if (!hasValidSubject) {
+        e.preventDefault();
+        alert('Please add at least one subject');
+        return false;
+    }
+    
+    return true;
+});
+
+// Auto-submit when filters change
+document.getElementById('semesterSelect').addEventListener('change', function() {
+    document.getElementById('filterForm').submit();
+});
+
+document.getElementById('examTypeSelect').addEventListener('change', function() {
+    document.getElementById('filterForm').submit();
+});
+
+document.getElementById('yearSelect').addEventListener('change', function() {
+    document.getElementById('filterForm').submit();
+});
+
+// View result
+function viewResult(id) {
+    window.location.href = `/faculty/result/${id}/`;
+}
+
+// Edit result
+function editResult(id) {
+    window.location.href = `/faculty/result/edit/${id}/`;
+}
+
+// Delete result
+function deleteResult(id) {
+    if(confirm('Are you sure you want to delete this result?')) {
+        fetch(`/faculty/result/delete/${id}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        }).then(response => {
+            if(response.ok) {
+                location.reload();
+            } else {
+                alert('Error deleting result');
+            }
+        }).catch(error => {
+            alert('Error deleting result');
+        });
+    }
+}
+
+// Initialize with one subject
+document.addEventListener('DOMContentLoaded', function() {
+    calculateTotal();
+});
+</script>
+
+<style>
+.btn-group {
+    gap: 2px;
+}
+.progress {
+    background-color: #e9ecef;
+    border-radius: 10px;
+    min-width: 100px;
+}
+.table th {
+    background-color: #f8f9fc;
+    border-bottom-width: 2px;
+}
+.student-row td {
+    vertical-align: middle;
+}
+.subject-input-group {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    position: relative;
+}
+.remove-subject {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    color: #dc3545;
+    cursor: pointer;
+    z-index: 10;
+}
+.remove-subject:hover {
+    color: #bd2130;
+}
+</style>
+{% endblock %}

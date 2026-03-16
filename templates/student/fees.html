@@ -1,0 +1,268 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Fee Management{% endblock %}
+
+{% block extra_css %}
+<style>
+    .fee-card {
+        border-radius: 15px;
+        transition: all 0.3s;
+        border: none;
+    }
+    .fee-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+    .fee-card.paid {
+        background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+    }
+    .fee-card.pending {
+        background: linear-gradient(135deg, #fff3cd 0%, #ffeeba 100%);
+    }
+    .fee-amount {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #333;
+    }
+    .due-date {
+        font-size: 0.9rem;
+        color: #666;
+    }
+    .payment-status {
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-weight: 500;
+    }
+    .payment-history {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+    .payment-item {
+        padding: 15px;
+        border-left: 4px solid #28a745;
+        background: #f8f9fa;
+        border-radius: 5px;
+        margin-bottom: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="mb-0"><i class="fas fa-money-bill-wave"></i> Fee Management</h2>
+                            <p class="mb-0">View and pay your fees online</p>
+                        </div>
+                        <div class="text-end">
+                            <h3 class="mb-0">₹{{ pending_amount }}</h3>
+                            <small>Pending Amount</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fee Summary -->
+    <div class="row mb-4">
+        <div class="col-md-4 col-6 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="text-muted mb-2">Total Fees</h5>
+                    <h2 class="text-primary mb-0">₹{{ total_amount }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 col-6 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="text-muted mb-2">Paid Amount</h5>
+                    <h2 class="text-success mb-0">₹{{ paid_amount }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 col-6 mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="text-muted mb-2">Due Amount</h5>
+                    <h2 class="text-danger mb-0">₹{{ pending_amount }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fee Cards -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h4 class="mb-3">Fee Details</h4>
+        </div>
+        {% for fee in fees %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card fee-card {% if fee.paid %}paid{% else %}pending{% endif %}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h5 class="card-title mb-0">
+                            {% if fee.fee_type == 'college' %}
+                                <i class="fas fa-university text-primary"></i>
+                            {% elif fee.fee_type == 'bus' %}
+                                <i class="fas fa-bus text-warning"></i>
+                            {% elif fee.fee_type == 'hostel' %}
+                                <i class="fas fa-building text-info"></i>
+                            {% elif fee.fee_type == 'exam' %}
+                                <i class="fas fa-pencil-alt text-danger"></i>
+                            {% endif %}
+                            {{ fee.get_fee_type_display }}
+                        </h5>
+                        <span class="payment-status {% if fee.paid %}bg-success text-white{% else %}bg-warning text-dark{% endif %}">
+                            {% if fee.paid %}Paid{% else %}Pending{% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="text-center mb-3">
+                        <span class="fee-amount">₹{{ fee.amount }}</span>
+                    </div>
+                    
+                    <div class="due-date mb-3">
+                        <i class="fas fa-calendar-alt"></i> Due Date: {{ fee.due_date|date:"d M Y" }}
+                        {% if not fee.paid %}
+                            {% if fee.due_date < today %}
+                                <span class="badge bg-danger ms-2">Overdue</span>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    
+                    {% if fee.paid %}
+                        <div class="alert alert-success mb-0">
+                            <i class="fas fa-check-circle"></i> 
+                            Paid on {{ fee.payment_date|date:"d M Y" }}
+                            {% if fee.transaction_id %}
+                                <br><small>Transaction ID: {{ fee.transaction_id }}</small>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <button class="btn btn-primary w-100 pay-now-btn" 
+                                data-fee-id="{{ fee.id }}"
+                                data-fee-type="{{ fee.get_fee_type_display }}"
+                                data-amount="{{ fee.amount }}"
+                                data-bs-toggle="modal" 
+                                data-bs-target="#paymentModal">
+                            <i class="fas fa-credit-card"></i> Pay Now
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> No fee records found.
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Payment History -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-history"></i> Payment History</h5>
+                </div>
+                <div class="card-body payment-history">
+                    {% for fee in fees %}
+                        {% if fee.paid %}
+                        <div class="payment-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">{{ fee.get_fee_type_display }}</h6>
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar"></i> {{ fee.payment_date|date:"d M Y" }}
+                                    </small>
+                                </div>
+                                <div class="text-end">
+                                    <strong class="text-success">₹{{ fee.amount }}</strong>
+                                    <br>
+                                    <small class="text-muted">ID: {{ fee.transaction_id|truncatechars:10 }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% empty %}
+                        <p class="text-muted text-center">No payment history found</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-credit-card"></i> Make Payment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="paymentForm" method="post" action="{% url 'process_payment' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="fee_id" id="modal_fee_id">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Fee Type</label>
+                        <input type="text" class="form-control" id="modal_fee_type" readonly>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="text" class="form-control" id="modal_amount" readonly>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method</label>
+                        <select class="form-select" name="payment_method" required>
+                            <option value="">Select Payment Method</option>
+                            <option value="credit_card">Credit Card</option>
+                            <option value="debit_card">Debit Card</option>
+                            <option value="net_banking">Net Banking</option>
+                            <option value="upi">UPI</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Card/UPI Details</label>
+                        <input type="text" class="form-control" name="payment_details" placeholder="Enter payment details" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" form="paymentForm" class="btn btn-primary">
+                    <i class="fas fa-lock"></i> Pay Securely
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.querySelectorAll('.pay-now-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.getElementById('modal_fee_id').value = this.dataset.feeId;
+        document.getElementById('modal_fee_type').value = this.dataset.feeType;
+        document.getElementById('modal_amount').value = this.dataset.amount;
+    });
+});
+</script>
+{% endblock %}

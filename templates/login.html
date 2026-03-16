@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block title %}Login - Student Management System{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card fade-in">
+                <div class="card-header bg-primary text-white text-center py-3">
+                    <h3 class="mb-0"><i class="fas fa-sign-in-alt"></i> Login to Your Account</h3>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Role Selection Tiles -->
+                    <div class="row mb-4">
+                        <div class="col-12 text-center">
+                            <h5>Select Your Role</h5>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="role-tile" data-role="student" onclick="selectRole('student')">
+                                <img src="https://img.icons8.com/color/96/000000/student-male--v1.png" alt="Student">
+                                <h5>Student</h5>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="role-tile" data-role="faculty" onclick="selectRole('faculty')">
+                                <img src="https://img.icons8.com/color/96/000000/teacher.png" alt="Faculty">
+                                <h5>Faculty</h5>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="role-tile" data-role="librarian" onclick="selectRole('librarian')">
+                                <img src="https://img.icons8.com/color/96/000000/librarian.png" alt="Librarian">
+                                <h5>Librarian</h5>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post" id="loginForm">
+                        {% csrf_token %}
+                        <input type="hidden" name="role" id="selectedRole" required>
+                        
+                        <div class="form-group mb-3">
+                            <label for="username">Mobile Number</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-phone"></i></span>
+                                <input type="text" class="form-control" id="username" name="username" placeholder="Enter your mobile number" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group mb-4">
+                            <label for="password">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                                <input type="password" class="form-control" id="password" name="password" placeholder="Enter your password" required>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div class="text-center mt-4">
+                        <p>Don't have an account? 
+                            <a href="{% url 'signup_student' %}" class="text-primary">Student Sign Up</a> | 
+                            <a href="{% url 'signup_faculty' %}" class="text-success">Faculty Sign Up</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function selectRole(role) {
+    // Remove selected class from all tiles
+    document.querySelectorAll('.role-tile').forEach(tile => {
+        tile.classList.remove('selected');
+    });
+    
+    // Add selected class to clicked tile
+    event.currentTarget.classList.add('selected');
+    
+    // Set the hidden input value
+    document.getElementById('selectedRole').value = role;
+}
+
+// Form validation
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+    const role = document.getElementById('selectedRole').value;
+    if (!role) {
+        e.preventDefault();
+        alert('Please select your role');
+    }
+});
+</script>
+{% endblock %}

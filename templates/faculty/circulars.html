@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Manage Circulars{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h2><i class="fas fa-bullhorn"></i> Circular Management</h2>
+                    <p>Post and manage circulars for students</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Add Circular Form -->
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-plus-circle"></i> Post New Circular</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Title</label>
+                            <input type="text" class="form-control" name="title" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="4" required></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Attachment (Optional)</label>
+                            <input type="file" class="form-control" name="file">
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Target Department</label>
+                                <select class="form-control" name="target_department">
+                                    <option value="">All Departments</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept.id }}">{{ dept.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Target Year</label>
+                                <select class="form-control" name="target_year">
+                                    <option value="">All Years</option>
+                                    <option value="1">1st Year</option>
+                                    <option value="2">2nd Year</option>
+                                    <option value="3">3rd Year</option>
+                                    <option value="4">4th Year</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Priority</label>
+                            <select class="form-control" name="priority">
+                                <option value="normal">Normal</option>
+                                <option value="high">High</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fas fa-paper-plane"></i> Publish Circular
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Circulars List -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-list"></i> Published Circulars</h5>
+                    <span class="badge bg-light text-dark">Total: {{ circulars.count }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for circular in circulars %}
+                        <div class="list-group-item list-group-item-action mb-2">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h5 class="mb-1">
+                                    {{ circular.title }}
+                                    {% if circular.priority == 'urgent' %}
+                                        <span class="badge bg-danger">Urgent</span>
+                                    {% elif circular.priority == 'high' %}
+                                        <span class="badge bg-warning">High</span>
+                                    {% endif %}
+                                </h5>
+                                <small class="text-muted">{{ circular.posted_date|timesince }} ago</small>
+                            </div>
+                            <p class="mb-2">{{ circular.description }}</p>
+                            
+                            <div class="row mb-2">
+                                <div class="col-md-4">
+                                    <small class="text-muted">
+                                        <i class="fas fa-users"></i> Target: 
+                                        {% if circular.target_department %}
+                                            {{ circular.target_department.name }}
+                                        {% else %}
+                                            All Departments
+                                        {% endif %}
+                                        {% if circular.target_year %}
+                                            - Year {{ circular.target_year }}
+                                        {% endif %}
+                                    </small>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted">
+                                        <i class="fas fa-user"></i> Posted by: {{ circular.posted_by.faculty_name }}
+                                    </small>
+                                </div>
+                                <div class="col-md-4">
+                                    {% if circular.file %}
+                                        <a href="{{ circular.file.url }}" class="btn btn-sm btn-primary" target="_blank">
+                                            <i class="fas fa-download"></i> Attachment
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-primary" onclick="editCircular({{ circular.id }})">
+                                    <i class="fas fa-edit"></i> Edit
+                                </button>
+                                <button class="btn btn-outline-danger" onclick="deleteCircular({{ circular.id }})">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                                <button class="btn btn-outline-info" onclick="viewStats({{ circular.id }})">
+                                    <i class="fas fa-chart-bar"></i> Stats
+                                </button>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted text-center">No circulars posted yet</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function editCircular(id) {
+    // Implement edit functionality
+    window.location.href = `/faculty/circulars/edit/${id}/`;
+}
+
+function deleteCircular(id) {
+    if(confirm('Are you sure you want to delete this circular?')) {
+        fetch(`/faculty/circulars/delete/${id}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        }).then(response => {
+            if(response.ok) {
+                location.reload();
+            }
+        });
+    }
+}
+
+function viewStats(id) {
+    // Show view statistics
+    alert('View statistics feature coming soon!');
+}
+</script>
+{% endblock %}

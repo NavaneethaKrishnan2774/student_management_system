@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Faculty Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-2 text-center">
+                            {% if faculty.user.profile_pic %}
+                                <img src="{{ faculty.user.profile_pic.url }}" class="rounded-circle img-fluid" style="width: 100px; height: 100px; object-fit: cover;">
+                            {% else %}
+                                <i class="fas fa-chalkboard-teacher fa-5x"></i>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <h2>Welcome, {{ faculty.faculty_name }}!</h2>
+                            <p class="mb-0"><i class="fas fa-building"></i> {{ faculty.department.name }} Department</p>
+                            <p><i class="fas fa-calendar-alt"></i> Joined: {{ faculty.date_of_joining|date:"d M Y" }}</p>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <span class="badge bg-light text-dark p-2">
+                                <i class="fas fa-user-tag"></i> 
+                                {% if role == 'faculty' %}Class Advisor
+                                {% elif role == 'librarian' %}Librarian
+                                {% elif role == 'hod' %}Head of Department
+                                {% elif role == 'warden' %}Hostel Warden
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Students</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_students|default:"0" }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Today's Attendance</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ today_attendance|default:"0" }}/{{ total_students|default:"0" }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar-check fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Pending Fees</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">₹{{ pending_fees|default:"0" }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-money-bill-wave fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Circulars</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ circulars_count|default:"0" }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-bullhorn fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h4>Quick Actions</h4>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <a href="{% url 'faculty_attendance' %}" class="btn btn-outline-primary w-100 py-3">
+                <i class="fas fa-calendar-check fa-2x mb-2"></i><br>
+                Mark Attendance
+            </a>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <a href="{% url 'faculty_circulars' %}" class="btn btn-outline-success w-100 py-3">
+                <i class="fas fa-bullhorn fa-2x mb-2"></i><br>
+                Add Circular
+            </a>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <a href="{% url 'faculty_fee_status' %}" class="btn btn-outline-info w-100 py-3">
+                <i class="fas fa-money-bill-wave fa-2x mb-2"></i><br>
+                Fee Status
+            </a>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <a href="{% url 'faculty_results' %}" class="btn btn-outline-warning w-100 py-3">
+                <i class="fas fa-chart-line fa-2x mb-2"></i><br>
+                Upload Results
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Recent Activities -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-history"></i> Recent Activities</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for activity in recent_activities %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ activity.description }}</h6>
+                                <small>{{ activity.timestamp|timesince }} ago</small>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted text-center">No recent activities</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Tasks -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-tasks"></i> Upcoming Tasks</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for task in upcoming_tasks %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ task.title }}</h6>
+                                <span class="badge bg-warning">Due: {{ task.due_date|date:"d M" }}</span>
+                            </div>
+                            <small>{{ task.description }}</small>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted text-center">No upcoming tasks</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

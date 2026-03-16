@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-2 text-center">
+                            {% if student.user.profile_pic %}
+                                <img src="{{ student.user.profile_pic.url }}" class="rounded-circle img-fluid" style="width: 100px; height: 100px; object-fit: cover;">
+                            {% else %}
+                                <i class="fas fa-user-circle fa-5x"></i>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <h2>Welcome, {{ student.student_name }}!</h2>
+                            <p class="mb-0"><i class="fas fa-id-card"></i> Reg No: {{ student.reg_number }}</p>
+                            <p><i class="fas fa-graduation-cap"></i> {{ student.department.name }} - Year {{ student.year_of_studying }}</p>
+                        </div>
+                        <div class="col-md-4 text-md-end">
+                            <p class="mb-0"><i class="fas fa-calendar"></i> {{ current_date|date:"l, d F Y" }}</p>
+                            <p><i class="fas fa-clock"></i> {{ current_time|time:"h:i A" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="dashboard-card primary">
+                <div class="row">
+                    <div class="col-8">
+                        <div class="stat-label">Attendance</div>
+                        <div class="stat-number">{{ attendance_percentage|floatformat:1 }}%</div>
+                        <div>Overall</div>
+                    </div>
+                    <div class="col-4 text-end">
+                        <i class="fas fa-calendar-check dashboard-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="dashboard-card success">
+                <div class="row">
+                    <div class="col-8">
+                        <div class="stat-label">Fee Status</div>
+                        <div class="stat-number">₹{{ total_fees }}</div>
+                        <div>{{ paid_fees }} Paid / {{ pending_fees }} Pending</div>
+                    </div>
+                    <div class="col-4 text-end">
+                        <i class="fas fa-money-bill-wave dashboard-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="dashboard-card info">
+                <div class="row">
+                    <div class="col-8">
+                        <div class="stat-label">Library</div>
+                        <div class="stat-number">{{ books_issued }}</div>
+                        <div>Books Issued</div>
+                    </div>
+                    <div class="col-4 text-end">
+                        <i class="fas fa-book dashboard-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="dashboard-card warning">
+                <div class="row">
+                    <div class="col-8">
+                        <div class="stat-label">Results</div>
+                        <div class="stat-number">{{ results_count }}</div>
+                        <div>Results Published</div>
+                    </div>
+                    <div class="col-4 text-end">
+                        <i class="fas fa-chart-line dashboard-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h4>Quick Actions</h4>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <a href="{% url 'student_attendance' %}" class="btn btn-outline-primary w-100 py-3">
+                <i class="fas fa-calendar-check fa-2x mb-2"></i><br>
+                View Attendance
+            </a>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <a href="{% url 'student_fees' %}" class="btn btn-outline-success w-100 py-3">
+                <i class="fas fa-money-bill-wave fa-2x mb-2"></i><br>
+                Pay Fees
+            </a>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <a href="{% url 'student_events' %}" class="btn btn-outline-info w-100 py-3">
+                <i class="fas fa-calendar-alt fa-2x mb-2"></i><br>
+                Register Events
+            </a>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <a href="{% url 'student_library' %}" class="btn btn-outline-warning w-100 py-3">
+                <i class="fas fa-book fa-2x mb-2"></i><br>
+                Library
+            </a>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Recent Circulars -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-bullhorn"></i> Recent Circulars</h5>
+                </div>
+                <div class="card-body">
+                    {% if circulars %}
+                        {% for circular in circulars|slice:":5" %}
+                            <div class="border-bottom pb-2 mb-2">
+                                <h6>{{ circular.title }}</h6>
+                                <p class="text-muted small mb-1">{{ circular.description|truncatechars:100 }}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar"></i> {{ circular.posted_date|date:"d M Y" }}
+                                </small>
+                                {% if circular.file %}
+                                    <a href="{{ circular.file.url }}" class="btn btn-sm btn-primary float-end" target="_blank">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted mb-0">No circulars available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Results -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-line"></i> Recent Results</h5>
+                </div>
+                <div class="card-body">
+                    {% if results %}
+                        {% for result in results|slice:":5" %}
+                            <div class="border-bottom pb-2 mb-2">
+                                <h6>Semester {{ result.semester }} - {{ result.exam_type }}</h6>
+                                <div class="row">
+                                    <div class="col-4">
+                                        <small>Percentage: {{ result.percentage }}%</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <small>Grade: {{ result.grade }}</small>
+                                    </div>
+                                    <div class="col-4">
+                                        <small>SGPA: {{ result.sgpa }}</small>
+                                    </div>
+                                </div>
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar"></i> Published: {{ result.result_date|date:"d M Y" }}
+                                </small>
+                                {% if not result.viewed_at %}
+                                    <span class="badge bg-danger float-end">New</span>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted mb-0">No results published yet</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Attendance Chart -->
+    <div class="row">
+        <div class="col-md-12 mb-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie"></i> Monthly Attendance Overview</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="attendanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Attendance Chart
+const ctx = document.getElementById('attendanceChart').getContext('2d');
+const attendanceChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: {{ months|safe }},
+        datasets: [{
+            label: 'Attendance %',
+            data: {{ attendance_data|safe }},
+            borderColor: 'rgb(75, 192, 192)',
+            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true,
+                max: 100
+            }
+        }
+    }
+});
+</script>
+{% endblock %}
